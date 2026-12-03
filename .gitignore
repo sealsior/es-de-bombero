@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Archivos de trabajo de Google AI Studio (no se publican)
+.aistudio/
+public/assets/aistudio/

@@ -1,0 +1,6 @@
+{
+  "name": "ES DE BOMBERO",
+  "description": "Videojuego 2D de acción y rescate estilo retro 16-bits ambientado en Valparaíso, Chile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
