@@ -28,16 +28,4 @@ Abre http://localhost:3000
 
 En celular aparecen controles táctiles. El juego se puede instalar como app ("Agregar a pantalla de inicio") y funciona sin conexión.
 
-## Publicar
 
-El proyecto es un sitio estático (Vite). En [Vercel](https://vercel.com): **Add New → Project**, importar este repositorio y presionar **Deploy** (Vercel detecta Vite solo).
-Cada `git push` a `main` vuelve a publicar automáticamente.
-
-Si la URL final no es `es-de-bombero.vercel.app`, actualiza las etiquetas `og:url`, `og:image` y `twitter:image` en `index.html`.
-
-## Scripts
-
-- `npm run dev`: servidor de desarrollo (puerto 3000)
-- `npm run lint`: verificación de tipos (`tsc --noEmit`)
-- `npm run build`: compilación de producción en `dist/`
-- `npm run preview`: prueba local de la compilación
