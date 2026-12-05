@@ -116,6 +116,8 @@ export class GameEngine {
   public unlockedLevelIndex = 0;
   public score = 0;
   public bestScore = 0;
+  /** Puntaje acumulado al iniciar el intento actual de la etapa */
+  private stageStartScore = 0;
 
   private level: LevelDef = MUNDO_1_LEVELS[0];
   private cameraX = 0;
@@ -342,6 +344,7 @@ export class GameEngine {
     this.levelIndex = safeIdx;
     this.level = MUNDO_1_LEVELS[safeIdx];
     this.screen = 'PLAYING';
+    this.stageStartScore = this.score;
 
     this.px = this.level.spawnX;
     this.py = GROUND_Y;
@@ -2457,6 +2460,8 @@ export class GameEngine {
         kittensTotal,
         timeBonus,
         totalScore: this.score,
+        stageScore: Math.max(0, this.score - this.stageStartScore),
+        levelId: this.level.id,
       };
 
       for (const e of this.embers) e.active = false;

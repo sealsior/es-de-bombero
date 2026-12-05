@@ -9,9 +9,10 @@ interface TitleScreenProps {
   bestScore?: number;
   muted: boolean;
   onToggleMute: () => void;
+  onOpenRanking: () => void;
 }
 
-type MenuOption = 'CONTINUE' | 'PLAY' | 'GUIDE';
+type MenuOption = 'CONTINUE' | 'PLAY' | 'RANKING' | 'GUIDE';
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
@@ -20,6 +21,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   bestScore = 0,
   muted,
   onToggleMute,
+  onOpenRanking,
 }) => {
   const [selectedOption, setSelectedOption] = useState<MenuOption>(
     hasSavedProgress ? 'CONTINUE' : 'PLAY'
@@ -31,7 +33,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   }, [hasSavedProgress]);
 
   useEffect(() => {
-    const options: MenuOption[] = hasSavedProgress ? ['CONTINUE', 'PLAY', 'GUIDE'] : ['PLAY', 'GUIDE'];
+    const options: MenuOption[] = hasSavedProgress
+      ? ['CONTINUE', 'PLAY', 'RANKING', 'GUIDE']
+      : ['PLAY', 'RANKING', 'GUIDE'];
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (showGuide) {
@@ -53,6 +57,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           onContinue();
         } else if (selectedOption === 'PLAY') {
           onStart();
+        } else if (selectedOption === 'RANKING') {
+          onOpenRanking();
         } else {
           setShowGuide(true);
         }
@@ -60,7 +66,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasSavedProgress, onContinue, onStart, selectedOption, showGuide]);
+  }, [hasSavedProgress, onContinue, onStart, onOpenRanking, selectedOption, showGuide]);
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-between overflow-hidden bg-[#0a0d14] text-white px-6 py-6 sm:py-8">
@@ -146,6 +152,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             >
               {selectedOption === 'PLAY' && <span className="text-yellow-300">▶</span>}
               <span>{hasSavedProgress ? 'NUEVA PARTIDA' : '1 JUGADOR'}</span>
+            </button>
+
+            <button
+              onClick={onOpenRanking}
+              onMouseEnter={() => setSelectedOption('RANKING')}
+              className={`min-w-[270px] px-6 py-2.5 font-pixel-title text-xs sm:text-sm tracking-wider border-2 transition-transform active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-3 ${
+                selectedOption === 'RANKING'
+                  ? 'bg-amber-600 border-yellow-300 text-yellow-100 shadow-[0_4px_0_#78350f]'
+                  : 'bg-[#161b26] border-slate-600 text-slate-300 hover:border-slate-300'
+              }`}
+            >
+              {selectedOption === 'RANKING' && <span className="text-yellow-300">▶</span>}
+              <span>🏆 RANKING ONLINE</span>
             </button>
 
             <button

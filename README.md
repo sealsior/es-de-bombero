@@ -29,3 +29,28 @@ Abre http://localhost:3000
 En celular aparecen controles táctiles. El juego se puede instalar como app ("Agregar a pantalla de inicio") y funciona sin conexión.
 
 
+
+## Ranking online
+
+El juego tiene 3 tablas de puntajes (campaña, semanal y por etapa). Usa una función de Vercel (`api/scores.ts`) y una base de datos Redis gratuita de Upstash.
+
+**Activarlo (una vez):**
+1. En Vercel, entra al proyecto → pestaña **Storage** → **Create Database** → **Upstash (Redis)** → plan **Free** → conéctala al proyecto.
+2. En **Settings → Environment Variables** agrega:
+   - `SCORE_SECRET`: cualquier texto largo y secreto (firma los tickets anti-trampa).
+   - `ADMIN_KEY`: otra clave secreta para moderar.
+3. Haz **Redeploy**.
+
+Sin base de datos el juego funciona igual; el ranking simplemente no aparece.
+
+**Cómo se calcula:**
+- *Por etapa*: el mejor puntaje de cada jugador en esa etapa.
+- *Campaña*: suma de los mejores puntajes en las 12 etapas (aparece al completar todas).
+- *Semanal*: suma de los mejores puntajes por etapa logrados esta semana; se reinicia el lunes (hora de Chile).
+
+**Anti-trampas:** ticket firmado al empezar cada etapa (un solo uso, mínimo 15 s), tope de puntaje por etapa, límite de envíos por IP y filtro de apodos (lista editable en `api/scores.ts`).
+
+**Borrar a un tramposo:**
+```bash
+curl -X DELETE "https://es-de-bombero.vercel.app/api/scores?name=APODO" -H "x-admin-key: TU_ADMIN_KEY"
+```

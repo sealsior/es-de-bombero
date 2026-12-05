@@ -7,6 +7,9 @@ import { WorldMapScreen } from './components/WorldMapScreen';
 import { soundFX } from './game/audio';
 import { GameEngine } from './game/engine';
 import { EMPTY_PAD, PadState, readGamepad } from './game/gamepad';
+import { beginStage, BoardType } from './game/leaderboard';
+import { MUNDO_1_LEVELS } from './game/levels';
+import { RankingScreen, RankingSubmitPanel } from './components/Ranking';
 import { V_HEIGHT, V_WIDTH } from './game/sprites';
 import { HudSnapshot, InputState, ToolType } from './game/types';
 
@@ -122,6 +125,27 @@ export default function App() {
       setHud(snapshot);
     });
   }
+
+  // Solo en `npm run dev`: deja el motor accesible desde la consola para depurar
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    (window as unknown as { __edbEngine?: GameEngine }).__edbEngine = engineRef.current!;
+  }
+
+  // Ranking online: pantalla abierta (null = cerrada)
+  const [ranking, setRanking] = useState<{ board: BoardType; level?: string } | null>(null);
+  const openRanking = useCallback((board: BoardType = 'campaign', level?: string) => setRanking({ board, level }), []);
+  const closeRanking = useCallback(() => setRanking(null), []);
+
+  // Al comenzar un intento de etapa se pide un ticket al ranking (no al reanudar desde pausa)
+  const prevScreenRef = useRef(hud.screen);
+  useEffect(() => {
+    const prev = prevScreenRef.current;
+    prevScreenRef.current = hud.screen;
+    if (hud.screen === 'PLAYING' && prev !== 'PLAYING' && prev !== 'PAUSED') {
+      const lvl = MUNDO_1_LEVELS[hud.levelIndex];
+      if (lvl) beginStage(lvl.id);
+    }
+  }, [hud.screen, hud.levelIndex]);
 
   // Pausa automática al cambiar de pestaña/ventana o bloquear el teléfono
   useEffect(() => {
@@ -361,6 +385,7 @@ export default function App() {
           bestScore={Math.max(engine.bestScore, hud.score)}
           muted={muted}
           onToggleMute={handleToggleMute}
+          onOpenRanking={() => openRanking('campaign')}
         />
       )}
 
@@ -491,6 +516,16 @@ export default function App() {
           hud={hud}
           onNextStage={() => engine.startLevel(hud.levelIndex + 1)}
           onWorldMap={() => engine.setScreen('WORLD_MAP')}
+          rankingSlot={
+            hud.stageStats && (
+              <RankingSubmitPanel
+                key={`${hud.stageStats.levelId}-${hud.stageStats.totalScore}`}
+                levelId={hud.stageStats.levelId}
+                stageScore={hud.stageStats.stageScore}
+                onOpenRanking={openRanking}
+              />
+            )
+          }
         />
       )}
 
@@ -507,7 +542,21 @@ export default function App() {
           hud={hud}
           onPlayAgain={() => engine.startNewGame()}
           onWorldMap={() => engine.setScreen('WORLD_MAP')}
+          rankingSlot={
+            hud.stageStats && (
+              <RankingSubmitPanel
+                key={`${hud.stageStats.levelId}-${hud.stageStats.totalScore}`}
+                levelId={hud.stageStats.levelId}
+                stageScore={hud.stageStats.stageScore}
+                onOpenRanking={openRanking}
+              />
+            )
+          }
         />
+      )}
+
+      {ranking && (
+        <RankingScreen initialBoard={ranking.board} initialLevel={ranking.level} onClose={closeRanking} />
       )}
     </main>
   );

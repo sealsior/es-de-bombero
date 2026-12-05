@@ -6,9 +6,11 @@ interface StageClearModalProps {
   hud: HudSnapshot;
   onNextStage: () => void;
   onWorldMap: () => void;
+  /** Panel del ranking online (opcional) */
+  rankingSlot?: React.ReactNode;
 }
 
-export const StageClearModal: React.FC<StageClearModalProps> = ({ hud, onNextStage, onWorldMap }) => {
+export const StageClearModal: React.FC<StageClearModalProps> = ({ hud, onNextStage, onWorldMap, rankingSlot }) => {
   const stats = hud.stageStats;
 
   useEffect(() => {
@@ -147,6 +149,8 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({ hud, onNextSta
           </div>
         </div>
 
+        {rankingSlot}
+
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             onClick={onNextStage}
@@ -272,9 +276,10 @@ interface WorldVictoryModalProps {
   hud: HudSnapshot;
   onPlayAgain: () => void;
   onWorldMap: () => void;
+  rankingSlot?: React.ReactNode;
 }
 
-export const WorldVictoryModal: React.FC<WorldVictoryModalProps> = ({ hud, onPlayAgain, onWorldMap }) => {
+export const WorldVictoryModal: React.FC<WorldVictoryModalProps> = ({ hud, onPlayAgain, onWorldMap, rankingSlot }) => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -312,6 +317,8 @@ export const WorldVictoryModal: React.FC<WorldVictoryModalProps> = ({ hud, onPla
         <div className="font-pixel-ui text-sm text-yellow-300 mb-6 tabular-nums">
           PUNTAJE FINAL: {hud.score}
         </div>
+
+        {rankingSlot && <div className="text-left">{rankingSlot}</div>}
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button

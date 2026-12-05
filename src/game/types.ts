@@ -594,6 +594,9 @@ export interface HudSnapshot {
     kittensTotal: number;
     timeBonus: number;
     totalScore: number;
+    /** Puntos obtenidos solo en esta etapa (para el ranking por etapa) */
+    stageScore: number;
+    levelId: string;
   } | null;
 }
 
