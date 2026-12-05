@@ -330,6 +330,10 @@ async function submitScore(store: Store, body: Record<string, unknown>, nowMs = 
   const v = validateName(body.name);
   if ('error' in v) return fail(400, v.error);
 
+  // El apodo se revisa antes de gastar el ticket, para poder corregirlo y reintentar
+  const owner = await store.get(K.nameOwner(nameKey(v.name)));
+  if (owner && owner !== playerId) return fail(409, 'Ese apodo ya lo usa otro bombero');
+
   // Un ticket sirve una sola vez
   if (!(await store.setNx(K.usedTicket(t.n), TICKET_MAX_AGE_SECONDS + 3600))) return fail(409, 'Ticket ya usado');
   if (!(await claimName(store, playerId, v.name))) return fail(409, 'Ese apodo ya lo usa otro bombero');

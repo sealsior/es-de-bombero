@@ -101,35 +101,46 @@ async function call<T>(init?: RequestInit, query = ''): Promise<ApiOutcome<T>> {
 // ── Tickets de etapa ──
 // Se pide un ticket al comenzar cada intento; el servidor exige que haya pasado un
 // tiempo mínimo entre el ticket y el envío del puntaje, y cada ticket sirve una sola vez.
-let pendingTicket: { level: string; ticket: Promise<string | null> } | null = null;
+// Al superar la etapa, el panel del ranking "toma" el ticket de inmediato: así el envío
+// usa siempre el ticket de SU etapa, aunque el jugador ya haya pasado a la siguiente.
+
+export interface StageTicket {
+  level: string;
+  ticket: Promise<string | null>;
+  used: boolean;
+}
+
+let pendingTicket: StageTicket | null = null;
 
 export function beginStage(level: string): void {
   const ticket = call<{ ticket: string }>({ method: 'POST', body: JSON.stringify({ action: 'start', level }) }).then(
     (r) => (r.ok ? r.data.ticket : null)
   );
-  pendingTicket = { level, ticket };
+  pendingTicket = { level, ticket, used: false };
 }
 
-/** Devuelve true si hay un ticket pendiente para esa etapa (o sea, se puede publicar). */
-export function hasTicketFor(level: string): boolean {
-  return pendingTicket?.level === level;
+/** Entrega el ticket del intento recién terminado (una sola vez) o null si no hay. */
+export function claimTicket(level: string): StageTicket | null {
+  if (!pendingTicket || pendingTicket.level !== level) return null;
+  const t = pendingTicket;
+  pendingTicket = null;
+  return t;
 }
 
-export async function submitStage(level: string, score: number, name: string): Promise<ApiOutcome<SubmitResult>> {
-  if (!pendingTicket || pendingTicket.level !== level) {
-    return { ok: false, error: 'Este puntaje ya fue publicado' };
-  }
-  const ticket = await pendingTicket.ticket;
-  if (!ticket) {
-    pendingTicket = null;
-    return { ok: false, error: 'Ranking no disponible', unavailable: true };
-  }
+export async function submitStage(
+  handle: StageTicket,
+  score: number,
+  name: string
+): Promise<ApiOutcome<SubmitResult>> {
+  if (handle.used) return { ok: false, error: 'Este puntaje ya fue publicado' };
+  const ticket = await handle.ticket;
+  if (!ticket) return { ok: false, error: 'Ranking no disponible', unavailable: true };
   const result = await call<SubmitResult>({
     method: 'POST',
     body: JSON.stringify({ action: 'submit', ticket, playerId: getPlayerId(), name, score: Math.round(score) }),
   });
   // El ticket se gasta salvo que el problema sea el apodo (para poder corregirlo y reintentar)
-  if (result.ok || !/apodo/i.test(result.error)) pendingTicket = null;
+  if (result.ok || !/apodo/i.test(result.error)) handle.used = true;
   if (result.ok) saveName(result.data.name);
   return result;
 }

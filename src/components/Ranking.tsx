@@ -4,10 +4,11 @@ import {
   BoardResult,
   BoardType,
   fetchBoard,
+  claimTicket,
   getSavedName,
-  hasTicketFor,
   localNameError,
   renamePlayer,
+  StageTicket,
   submitStage,
   SubmitResult,
 } from '../game/leaderboard';
@@ -38,26 +39,32 @@ type SubmitState =
   | { kind: 'unavailable' };
 
 export const RankingSubmitPanel: React.FC<RankingSubmitPanelProps> = ({ levelId, stageScore, onOpenRanking }) => {
+  // Se toma el ticket de esta etapa al montar el panel (una sola vez)
+  const ticketRef = useRef<StageTicket | null | undefined>(undefined);
+  if (ticketRef.current === undefined) ticketRef.current = claimTicket(levelId);
+
   const [name, setName] = useState(getSavedName());
   const [state, setState] = useState<SubmitState>(() =>
-    !hasTicketFor(levelId) ? { kind: 'unavailable' } : getSavedName() ? { kind: 'sending' } : { kind: 'ask-name' }
+    !ticketRef.current ? { kind: 'unavailable' } : getSavedName() ? { kind: 'sending' } : { kind: 'ask-name' }
   );
   const started = useRef(false);
 
   const send = useCallback(
     async (nick: string) => {
+      const handle = ticketRef.current;
+      if (!handle) return;
       const localErr = localNameError(nick);
       if (localErr) {
         setState({ kind: 'error', message: localErr });
         return;
       }
       setState({ kind: 'sending' });
-      const r = await submitStage(levelId, stageScore, nick.trim());
+      const r = await submitStage(handle, stageScore, nick.trim());
       if (r.ok) setState({ kind: 'done', result: r.data });
       else if (r.unavailable) setState({ kind: 'unavailable' });
       else setState({ kind: 'error', message: r.error });
     },
-    [levelId, stageScore]
+    [stageScore]
   );
 
   // Si ya tiene apodo guardado, publica solo
@@ -65,12 +72,13 @@ export const RankingSubmitPanel: React.FC<RankingSubmitPanelProps> = ({ levelId,
     if (started.current) return;
     started.current = true;
     const saved = getSavedName();
-    if (saved && hasTicketFor(levelId)) void send(saved);
-  }, [levelId, send]);
+    if (saved && ticketRef.current) void send(saved);
+  }, [send]);
 
   if (state.kind === 'unavailable') return null;
 
-  const canRetryName = state.kind === 'ask-name' || (state.kind === 'error' && hasTicketFor(levelId));
+  const canRetryName =
+    state.kind === 'ask-name' || (state.kind === 'error' && !!ticketRef.current && !ticketRef.current.used);
 
   return (
     <div className="bg-[#0f172a] border-2 border-yellow-400/70 px-3 py-2.5 mb-5 font-pixel-ui text-xs sm:text-sm">
